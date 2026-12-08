@@ -1029,6 +1029,26 @@ function tapHear(e){const t=e.target;if(examSilent()||t.closest('input,textarea,
   speakJawi(tx);flash(el);}
 document.addEventListener('click',e=>{if(!main.contains(e.target)&&e.target.closest('h1'))tapHear(e);});
 window.__jawi={jawiToRumi,JMISS,PHR,WD};
+/* ---------- voices: reliable Malay/Indonesian voice + Arabic for Allah ---------- */
+const VK='alisaUgama.voice';
+function pickVoice(){try{const v=speechSynthesis.getVoices(),want=lsGet(VK);
+  VO=(want&&v.find(x=>x.voiceURI===want))||v.find(x=>/^ms/i.test(x.lang))||v.find(x=>/^id/i.test(x.lang))||null;if(!VA)pickAr();}catch(e){}}
+function msU(t){if(!VO)pickVoice();const u=new SpeechSynthesisUtterance(t);if(VO){u.voice=VO;u.lang=VO.lang;}else u.lang='id-ID';u.rate=.85;return u;}
+function arU(t){if(!VA)pickAr();const u=new SpeechSynthesisUtterance(t);u.lang=VA?VA.lang:'ar-SA';if(VA)u.voice=VA;u.rate=.7;return u;}
+const ARPH=[[/\bAllah\s*(SWT|Subhanahu\s*wa\s*Ta'?ala)\b/gi,' الله سبحانه وتعالى '],[/\bAllah\s+Ta'?a?la\b/gi,' الله تعالى '],[/\bSWT\b/g,' سبحانه وتعالى '],[/\b(SAW|s\.a\.w\.?)(?=\W|$)/gi,' صلى الله عليه وسلم '],[/ﷺ/g,' صلى الله عليه وسلم '],[/\bAllah\b/gi,' الله '],[/\bInsya-?Allah\b/gi,' إن شاء الله ']];
+function speakMix(t){if(!canSay||!t)return;t=String(t).replace(/____/g,', titik-titik, ');for(const [re,ar] of ARPH)t=t.replace(re,ar);
+  try{speechSynthesis.cancel();const parts=t.split(/([؀-ۿﷰ-﷿ﹰ-﻿][؀-ۿﷰ-﷿ﹰ-﻿ً-ْ\s،]*)/).filter(x=>x&&x.trim());
+    for(const p of parts)speechSynthesis.speak(ARX.test(p)?arU(p):msU(p));}catch(e){}}
+function speak(t,lang){if(!canSay)return;if(lang&&lang.startsWith('ar'))return speakAr(t);speakMix(t);}
+function speakAr(t){if(!canSay||!t)return;try{speechSynthesis.cancel();speechSynthesis.speak(arU(String(t)));}catch(e){}}
+function voiceCard(){if(!canSay)return '';let v=[];try{v=speechSynthesis.getVoices();}catch(e){}
+  const ms=v.filter(x=>/^(ms|id)/i.test(x.lang)),cur=VO?VO.voiceURI:'';
+  return `<div class="card" style="margin-top:14px"><h2 style="margin-top:0">🔊 Voice</h2>
+  ${ms.length?`<p style="margin-top:0">Malay voice: <select id="vsel" style="font:inherit;padding:6px 8px;border-radius:10px">${ms.map(x=>`<option value="${esc(x.voiceURI)}"${x.voiceURI===cur?' selected':''}>${esc(x.name)} (${esc(x.lang)})</option>`).join('')}</select></p>`
+   :`<p style="margin-top:0">No Malay or Indonesian voice found on this device yet.</p>`}
+  <div class="acts" style="justify-content:flex-start"><button class="btn alt" data-act="say" data-t="Baca, Allah, sembahyang, puasa">▶ Test: baca, Allah, sembahyang, puasa</button></div>
+  <p class="note">Arabic voice: ${VA?esc(VA.name):'none found'}. On iPhone/iPad, better voices: Settings → Accessibility → Spoken Content → Voices → <b>Indonesian</b> (e.g. Damayanti, choose "Enhanced") and <b>Arabic</b> (Maged). Malay is read with the Indonesian voice, which sounds very close. Then reopen the app.</p></div>`;}
+document.addEventListener('change',e=>{if(e.target.id==='vsel'){lsSet(VK,e.target.value);VO=null;pickVoice();speakMix('Baca, Allah');}});
 
 /* ---------- basics (Asas) ---------- */
 const JL=[['ا','alif','a','a'],['ب','ba','b','b'],['ت','ta','t','t'],['ة','ta marbutah','t / h','t'],['ث','sa','s (th)','s'],['ج','jim','j','j'],['ح','ha','h','h'],['خ','kha','kh','kh'],['چ','ca','c','c'],['د','dal','d','d'],['ذ','zal','z (dh)','z'],['ر','ra','r','r'],['ز','zai','z','z'],['س','sin','s','s'],['ش','syin','sy','sy'],['ص','sad','s','s'],['ض','dad','d (dh)','d'],['ط','ta','t','t'],['ظ','za','z','z'],['ع','ain',"'a",'a'],['غ','ghain','gh','gh'],['ڠ','nga','ng','ng'],['ف','fa','f','f'],['ڤ','pa','p','p'],['ق','qaf','q','k'],['ك','kaf','k','k'],['ڬ','ga','g','g'],['ل','lam','l','l'],['م','mim','m','m'],['ن','nun','n','n'],['و','wau','w / u / o','w'],['ۏ','va','v','v'],['ه','ha','h','h'],['ء','hamzah',"'",'a'],['ي','ya','y / i / e','y'],['ى','ye','e','y'],['ڽ','nya','ny','ny']];
@@ -1187,6 +1207,7 @@ function progress(){
   ${SUBJ.map(s=>{const pb=S.prBest[s.id+':all'];const wk=(S.wr[s.id]?.known||[]).length;return `<tr><td><b>${s.name}</b> <span class="jw" style="display:inline;font-size:20px">${s.jname}</span></td><td>${pb?`${pb[0]}/${pb[1]}`:'–'}</td><td>${wk}/${P[s.id].wr.length}</td><td>${best(s.id,'read')??'–'}</td><td>${best(s.id,'self')??'–'}</td><td>${best(s.id,'pst')??'–'}</td></tr>`;}).join('')}</tbody></table></div>
   <p class="note">Mock exams are out of 100. A big gap between "Read to me" and "On my own" means reading the Jawi is the thing to practise.</p></div>
   <div class="card" style="margin-top:14px"><h2 style="margin-top:0">Basics and Malay</h2><p>Basics best: ${AS_LV.map((L,i)=>`${L.en} <b>${S.asBest[i]??'–'}</b>/10`).join(' · ')}</p><p>Mid-year oral: tajwid cards known <b>${(S.mid?.tqK||[]).length}</b>/19 · checklist <b>${Object.keys(S.mid?.oral||{}).length}</b>/13</p><p>Malay lessons done: <b>${Object.keys(S.ml.done||{}).length}</b>/${LESSONS.length} · Speed quiz best: <b>${S.w.best||0}</b>/10</p></div>
+  ${voiceCard()}
   <section class="card" style="margin-top:14px">${syncPanel()}</section>
   <div class="acts" style="justify-content:flex-start"><button class="btn alt" data-act="reset">Start fresh</button></div><p class="note">Start fresh clears progress on every synced phone.</p>`;
 }

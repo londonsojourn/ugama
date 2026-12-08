@@ -654,6 +654,7 @@ function midV(){const m=MS();
   if(m.sub==='pst')return pstV(m,back);
   if(m.sub==='tq')return tqV(m,back);
   if(m.sub==='oral')return oralV(m,back);
+  if(m.sub==='listen')return listenV(m,back);
   if(m.sub==='notes'){const k=m.nk||'plan';main.innerHTML=`<div class="acts" style="justify-content:space-between;margin-top:0">${back}</div>${k!=='plan'?`<div class="acts" style="justify-content:flex-start;margin:0 0 10px"><button class="btn" data-act="mdnew" data-s="${k}">🆕 Quiz on these topics ›</button></div>`:''}<p class="note" style="margin:0 0 8px">🔊 Tap a word tile${k==='tajwid'?', a letter or an Arabic word':''} to hear it.</p><div class="card mnote" data-k="${k}">${MIDX.notes[k]}</div><div class="acts">${back}${k!=='plan'?`<button class="btn" data-act="mdnew" data-s="${k}">🆕 Quiz on these topics ›</button>`:''}</div>`;return;}
   const next=MIDX.dates.find(([,d])=>dayN(d)>=0),o0=dayN(MIDX.oralDates[0]);
   const hist=S.ex.hist.filter(x=>x.m==='pst');
@@ -667,7 +668,7 @@ function midV(){const m=MS();
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px"><button class="btn alt" data-act="mdnotes" data-k="${id}">📘 Nota · Notes</button><button class="btn alt" data-act="mdnew" data-s="${id}">🆕 Topik baru · New topics (${midCount(id)})${pb?` · best ${pb[0]}/${pb[1]}`:''}</button><button class="btn" data-act="mdpst" data-s="${id}">📝 Ujian PST · PST mock${best!=null?` · best ${best}`:''}</button></div></div>`;}).join('')}
   <p class="note">New written answers for each subject are also in <b>Tulis · Write</b> (cards marked B1, B2…).</p></div>
   <div class="card" style="margin-top:14px"><h2 style="margin-top:0">🎤 Oral: Al-Quran &amp; Amali <span class="note" style="font-weight:600">${fmtD(MIDX.oralDates[0])} – ${fmtD(MIDX.oralDates[1])}</span></h2>
-  <div class="acts" style="justify-content:flex-start"><button class="btn" data-act="mdtq">🃏 19 soalan tajwid · Tajwid cards (${m.tqK.length}/19 known)</button><button class="btn alt" data-act="mdoral">✅ Senarai semak · Checklist (${od}/${MIDX.oral.length})</button></div>
+  <div class="acts" style="justify-content:flex-start"><button class="btn" data-act="mdtq">🃏 19 soalan tajwid · Tajwid cards (${m.tqK.length}/19 known)</button><button class="btn alt" data-act="mdoral">✅ Senarai semak · Checklist (${od}/${MIDX.oral.length})</button><button class="btn alt" data-act="mdlisten">🎧 Dengar · Listen: surah &amp; doa</button></div>
   <p class="note">The teacher will ask the 19 tajwid questions out loud. Practise saying the answers in Malay.</p></div>`;
 }
 function pstV(m,back){const r=m.pst;
@@ -716,8 +717,10 @@ function oralV(m,back){const grp=g=>MIDX.oral.filter(x=>x[1]===g);
   const row=x=>`<div class="task ${m.oral[x[0]]?'done':''}"><div class="ic" aria-hidden="true">${x[1]==='Al-Quran'?'📖':'🧎'}</div><div class="go" style="cursor:default"><b>${esc(x[2])}</b><small>${esc(x[3])}${x[4]?` · booklet ${x[4]}`:''}</small></div><button class="tick" data-act="oraltick" data-k="${x[0]}" aria-pressed="${!!m.oral[x[0]]}">${m.oral[x[0]]?'✔ Siap':'Siap?'}</button></div>`;
   main.innerHTML=`<div class="acts" style="justify-content:space-between;margin-top:0">${back}</div>
   <div class="card"><h2 style="margin-top:0">🎤 Oral checklist</h2><p class="note" style="margin-top:0">Tick when she can do it <b>without looking</b>. Page numbers are from Cikgu Faihah's "Pointer Lisan Al-Quran &amp; Amali" booklet. Practise with a grown-up listening.</p>
-  <h3>Al-Quran</h3><div class="tasks">${grp('Al-Quran').map(row).join('')}</div><h3>Amali Ugama</h3><div class="tasks">${grp('Amali').map(row).join('')}</div></div>`;}
+  <div class="acts" style="justify-content:flex-start;margin-top:0"><button class="btn" data-act="mdlisten">🎧 Dengar · Listen to the surahs and doa</button></div><h3>Al-Quran</h3><div class="tasks">${grp('Al-Quran').map(row).join('')}</div><h3>Amali Ugama</h3><div class="tasks">${grp('Amali').map(row).join('')}</div></div>`;}
 function midAct(act,b){const m=MS();
+  const la=listenAct(act,b);if(la)return la;
+  if(act==='mdmenu')lsStop();
   if(act==='mdmenu'){m.sub='menu';return 1;}
   if(act==='mdnew'){S.subj=b.dataset.s;S.prPart='M';S.mode='practice';return 1;}
   if(act==='mdpst'){S.subj=b.dataset.s;m.sub='pst';m.pst=null;return 1;}
@@ -773,6 +776,73 @@ function numLearn(){return `<p class="note" style="margin-top:0">Tap a number to
 function numQuiz(){return shuffle(NUM.map((_,i)=>i)).slice(0,10).map((i,n)=>{const o=shuffle([i,...shuffle(NUM.map((_,k)=>k).filter(k=>k!==i)).slice(0,3)]);
   if(n%2===0)return {kind:'nhear',q:NUM[i][3],opts:o.map(k=>NUM[k][0]),a:o.indexOf(i),say:NUM[i][3]};
   return {kind:'nread',q:NUM[i][2],qr:NUM[i][3],opts:o.map(k=>NUM[k][0]),a:o.indexOf(i),say:NUM[i][3]};});}
+/* ---------- listen: surah recitation + doa (Arabic voice) ---------- */
+const SURAH=[{n:96,name:"Al-'Alaq",j:'العلق',v:19},{n:95,name:'At-Tin',j:'التين',v:8}];
+const RECIT=[['Husary_Muallim_128kbps','🧑‍🏫 Teaching (slow)'],['Alafasy_128kbps','🎙️ Alafasy']];
+const DOA=[
+ {t:'Niat wudhu',p:'p.6',l:[['نَوَيْتُ رَفْعَ الْحَدَثِ الْأَصْغَرِ لِلّٰهِ تَعَالَى','Nawaitu raf‘al hadasil asghari lillahi ta‘ala','I intend to lift the minor hadas, for Allah Ta‘ala']]},
+ {t:'Niat tayammum',p:'p.7',l:[['نَوَيْتُ التَّيَمُّمَ لِاسْتِبَاحَةِ فَرْضِ الصَّلَاةِ لِلّٰهِ تَعَالَى','Nawaitut tayammuma listibahati fardis solati lillahi ta‘ala','I intend tayammum so that I may do the fardu prayer, for Allah']]},
+ {t:'Doa selepas wudhu',p:'p.7',l:[
+  ['أَشْهَدُ أَنْ لَا إِلٰهَ إِلَّا اللهُ وَحْدَهُ لَا شَرِيْكَ لَهُ','Asyhadu alla ilaha illallah, wahdahu la syarikalah','I bear witness there is no god but Allah, alone, without partner'],
+  ['وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُوْلُهُ','Wa asyhadu anna Muhammadan ‘abduhu wa rasuluh','and that Muhammad is His servant and messenger'],
+  ['اَللّٰهُمَّ اجْعَلْنِيْ مِنَ التَّوَّابِيْنَ','Allahummaj‘alni minat tawwabin','O Allah, make me one of those who repent'],
+  ['وَاجْعَلْنِيْ مِنَ الْمُتَطَهِّرِيْنَ','Waj‘alni minal mutatohhirin','and one of those who keep clean'],
+  ['وَاجْعَلْنِيْ مِنْ عِبَادِكَ الصَّالِحِيْنَ','Waj‘alni min ‘ibadikas solihin','and one of Your good servants'],
+  ['سُبْحَانَكَ اللّٰهُمَّ وَبِحَمْدِكَ','Subhanakallahumma wa bihamdika','Glory be to You, O Allah, and praise'],
+  ['أَشْهَدُ أَنْ لَا إِلٰهَ إِلَّا أَنْتَ','Asyhadu alla ilaha illa anta','I bear witness there is no god but You'],
+  ['أَسْتَغْفِرُكَ وَأَتُوْبُ إِلَيْكَ','Astaghfiruka wa atubu ilaik','I ask Your forgiveness and turn to You'],
+  ['وَصَلَّى اللهُ عَلَى سَيِّدِنَا مُحَمَّدٍ وَعَلَى آلِهِ وَصَحْبِهِ وَسَلَّمَ','Wa sollallahu ‘ala sayyidina Muhammadin wa ‘ala alihi wa sohbihi wa sallam','Blessings and peace on our master Muhammad, his family and companions'],
+  ['وَسَلَامٌ عَلَى الْمُرْسَلِيْنَ','Wa salamun ‘alal mursalin','and peace on the messengers'],
+  ['وَالْحَمْدُ لِلّٰهِ رَبِّ الْعَالَمِيْنَ','Walhamdulillahi rabbil ‘alamin','and praise be to Allah, Lord of the worlds']]},
+ {t:'Niat solat sunat Dhuha',p:'p.8',l:[['أُصَلِّيْ سُنَّةَ الضُّحَى رَكْعَتَيْنِ لِلّٰهِ تَعَالَى','Usolli sunnatad duha rak‘ataini lillahi ta‘ala','I pray the sunat Dhuha, two rakaat, for Allah']]},
+ {t:'Niat solat sunat Hajat',p:'p.9',l:[['أُصَلِّيْ سُنَّةَ الْحَاجَةِ رَكْعَتَيْنِ لِلّٰهِ تَعَالَى','Usolli sunnatal hajati rak‘ataini lillahi ta‘ala','I pray the sunat Hajat, two rakaat, for Allah']]},
+ {t:'Doa iftitah',p:'p.14',l:[
+  ['اللهُ أَكْبَرُ كَبِيْرًا','Allahu akbaru kabira','Allah is the Greatest'],['وَالْحَمْدُ لِلّٰهِ كَثِيْرًا','Walhamdulillahi kasira','much praise be to Allah'],['وَسُبْحَانَ اللهِ بُكْرَةً وَأَصِيْلًا','Wa subhanallahi bukrataw wa asila','glory be to Allah morning and evening'],
+  ['وَجَّهْتُ وَجْهِيَ لِلَّذِيْ فَطَرَ السَّمٰوَاتِ وَالْأَرْضَ','Wajjahtu wajhiya lillazi fataras samawati wal ard','I turn my face to the One who made the heavens and the earth'],['حَنِيْفًا مُسْلِمًا وَمَا أَنَا مِنَ الْمُشْرِكِيْنَ','Hanifam muslimaw wa ma ana minal musyrikin','sincerely, as a Muslim, and I am not of those who associate partners'],
+  ['إِنَّ صَلَاتِيْ وَنُسُكِيْ وَمَحْيَايَ وَمَمَاتِيْ لِلّٰهِ رَبِّ الْعَالَمِيْنَ','Inna solati wa nusuki wa mahyaya wa mamati lillahi rabbil ‘alamin','my prayer, my worship, my life and my death are for Allah, Lord of the worlds'],['لَا شَرِيْكَ لَهُ وَبِذٰلِكَ أُمِرْتُ وَأَنَا مِنَ الْمُسْلِمِيْنَ','La syarikalahu wa bizalika umirtu wa ana minal muslimin','He has no partner; this I am commanded, and I am of the Muslims']]},
+ {t:'Tahiyat akhir',p:'p.14',l:[
+  ['التَّحِيَّاتُ الْمُبَارَكَاتُ الصَّلَوَاتُ الطَّيِّبَاتُ لِلّٰهِ','Attahiyyatul mubarakatus solawatut toyyibatu lillah','All blessed greetings, prayers and good things belong to Allah'],
+  ['السَّلَامُ عَلَيْكَ أَيُّهَا النَّبِيُّ وَرَحْمَةُ اللهِ وَبَرَكَاتُهُ','Assalamu ‘alaika ayyuhan nabiyyu wa rahmatullahi wa barakatuh','Peace be on you, O Prophet, and Allah’s mercy and blessings'],
+  ['السَّلَامُ عَلَيْنَا وَعَلَى عِبَادِ اللهِ الصَّالِحِيْنَ','Assalamu ‘alaina wa ‘ala ‘ibadillahis solihin','Peace be on us and on Allah’s good servants'],
+  ['أَشْهَدُ أَنْ لَا إِلٰهَ إِلَّا اللهُ','Asyhadu alla ilaha illallah','I bear witness there is no god but Allah'],['وَأَشْهَدُ أَنَّ مُحَمَّدًا رَسُوْلُ اللهِ','Wa asyhadu anna Muhammadar rasulullah','and that Muhammad is the Messenger of Allah'],
+  ['اَللّٰهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ','Allahumma solli ‘ala Muhammad wa ‘ala ali Muhammad','O Allah, send blessings on Muhammad and his family'],['كَمَا صَلَّيْتَ عَلَى إِبْرَاهِيْمَ وَعَلَى آلِ إِبْرَاهِيْمَ','Kama sollaita ‘ala Ibrahim wa ‘ala ali Ibrahim','as You blessed Ibrahim and his family'],
+  ['وَبَارِكْ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ','Wa barik ‘ala Muhammad wa ‘ala ali Muhammad','and bless Muhammad and his family'],['كَمَا بَارَكْتَ عَلَى إِبْرَاهِيْمَ وَعَلَى آلِ إِبْرَاهِيْمَ','Kama barakta ‘ala Ibrahim wa ‘ala ali Ibrahim','as You blessed Ibrahim and his family'],
+  ['فِي الْعَالَمِيْنَ إِنَّكَ حَمِيْدٌ مَجِيْدٌ','Fil ‘alamina innaka hamidum majid','in all the worlds; You are Praiseworthy, Glorious']]},
+];
+const LS={tab:'quran',s:0,r:0,rep:1,cur:null,audio:null,q:[],stop:true};
+function lsStop(){LS.stop=true;LS.q=[];LS.cur=null;try{LS.audio&&LS.audio.pause();}catch(e){}try{speechSynthesis.cancel();}catch(e){}}
+function lsNext(){if(LS.stop||!LS.q.length){LS.cur=null;LS.stop=true;if(S.mode==='mid'&&S.mid?.sub==='listen')render();return;}
+  const a=LS.q.shift();LS.cur=a;if(S.mode==='mid'&&S.mid?.sub==='listen')render();
+  const su=SURAH[LS.s],url=`https://everyayah.com/data/${RECIT[LS.r][0]}/${String(su.n).padStart(3,'0')}${String(a).padStart(3,'0')}.mp3`;
+  if(!LS.audio){LS.audio=new Audio();LS.audio.addEventListener('ended',()=>setTimeout(lsNext,LS.r===0?200:600));LS.audio.addEventListener('error',()=>{LS.err=1;lsStop();render();});}
+  LS.err=0;LS.audio.src=url;LS.audio.play().catch(()=>{LS.err=1;lsStop();render();});}
+function lsPlay(list){lsStop();LS.stop=false;LS.q=[];for(const a of list)for(let k=0;k<LS.rep;k++)LS.q.push(a);lsNext();}
+function speakArSeq(lines){if(!canSay)return;try{speechSynthesis.cancel();for(const t of lines){const u=new SpeechSynthesisUtterance(t);u.lang=VA?VA.lang:'ar-SA';if(VA)u.voice=VA;u.rate=.7;speechSynthesis.speak(u);}}catch(e){}}
+function listenV(m,back){const tabs=`<div class="parts" style="margin:8px 0"><button class="gchip" data-act="lstab" data-v="quran" aria-pressed="${LS.tab==='quran'}">📖 Surah hafalan</button><button class="gchip" data-act="lstab" data-v="doa" aria-pressed="${LS.tab==='doa'}">🤲 Niat &amp; doa</button></div>`;
+  if(LS.tab==='quran'){const su=SURAH[LS.s];
+    main.innerHTML=`<div class="acts" style="justify-content:space-between;margin-top:0">${back}</div>${tabs}<div class="card">
+    <div class="parts" style="margin:0 0 8px">${SURAH.map((x,i)=>`<button class="gchip" data-act="lssurah" data-i="${i}" aria-pressed="${LS.s===i}"><bdi>${x.name}</bdi> <bdi class="jw" style="display:inline;font-size:20px">${x.j}</bdi> <bdi>· ${x.v} ayat</bdi></button>`).join('')}</div>
+    <div class="parts" style="margin:0 0 8px">${RECIT.map((x,i)=>`<button class="gchip" data-act="lsrec" data-i="${i}" aria-pressed="${LS.r===i}">${x[1]}</button>`).join('')}<span class="note" style="margin:0 6px">Repeat each ayat:</span>${[1,3,5].map(n=>`<button class="gchip" data-act="lsrep" data-n="${n}" aria-pressed="${LS.rep===n}">${n}×</button>`).join('')}</div>
+    <div class="acts" style="justify-content:flex-start">${LS.stop?`<button class="btn" data-act="lsall">▶ Main semua · Play the whole surah</button>`:`<button class="btn later" data-act="lsstop">⏹ Berhenti · Stop</button>`}</div>
+    ${LS.err?'<div class="flag">Could not play: this needs the internet. Check the phone is online and try again.</div>':''}
+    <p class="note">Tap an ayat number to hear just that ayat (it repeats as set above). Read along in her booklet (Al-‘Alaq p.3, At-Tin p.4). "Teaching" recites slowly, made for children to repeat after.</p>
+    <div class="lgrid" style="grid-template-columns:repeat(auto-fill,minmax(64px,1fr))">${Array.from({length:su.v},(_,i)=>i+1).map(a=>`<button class="lcell ${LS.cur===a?'jo':''}" data-act="lsayah" data-a="${a}" style="padding:10px 4px"><b style="font-size:22px">${a}</b><small>ayat</small></button>`).join('')}</div>
+    <p class="note">Audio: verse-by-verse recitations streamed from everyayah.com (needs internet).</p></div>`;return;}
+  main.innerHTML=`<div class="acts" style="justify-content:space-between;margin-top:0">${back}</div>${tabs}<p class="note">Tap a line to hear it (computer Arabic voice). The text is copied from Cikgu Faihah's booklet; her own reading is the one to follow. The doa for Dhuha and Hajat and the rawatib niat are in the booklet (p.8–11).</p>
+  ${DOA.map((d,i)=>`<div class="card" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><h3 style="margin:0">${esc(d.t)} <span class="note" style="font-weight:600">booklet ${d.p}</span></h3><button class="btn alt" data-act="lsdoa" data-i="${i}" style="min-height:38px;padding:6px 12px">▶ Semua · All</button></div>
+   ${d.l.map((x,k)=>`<button class="opt" data-act="lsline" data-i="${i}" data-k="${k}" style="display:block;text-align:right;margin-top:8px;width:100%"><div class="ar" dir="rtl" lang="ar" style="font-family:Jawi,serif;font-size:26px;line-height:1.9">${x[0]}</div><div class="rm" dir="ltr" style="text-align:left">${esc(x[1])}</div>${S.E?`<div class="en" dir="ltr" style="text-align:left">${esc(x[2])}</div>`:''}</button>`).join('')}</div>`).join('')}`;}
+function listenAct(act,b){const m=MS();
+  if(act==='mdlisten'){m.sub='listen';return 1;}
+  if(act==='lstab'){LS.tab=b.dataset.v;lsStop();return 3;}
+  if(act==='lssurah'){LS.s=+b.dataset.i;lsStop();return 3;}
+  if(act==='lsrec'){LS.r=+b.dataset.i;lsStop();return 3;}
+  if(act==='lsrep'){LS.rep=+b.dataset.n;return 3;}
+  if(act==='lsall'){lsPlay(Array.from({length:SURAH[LS.s].v},(_,i)=>i+1));return 2;}
+  if(act==='lsayah'){lsPlay([+b.dataset.a]);return 2;}
+  if(act==='lsstop'){lsStop();return 3;}
+  if(act==='lsline'){const x=DOA[+b.dataset.i].l[+b.dataset.k];speakAr(x[0]);flash(b);return 2;}
+  if(act==='lsdoa'){speakArSeq(DOA[+b.dataset.i].l.map(x=>x[0]));return 2;}
+  return 0;}
 
 /* ---------- basics (Asas) ---------- */
 const JL=[['ا','alif','a','a'],['ب','ba','b','b'],['ت','ta','t','t'],['ة','ta marbutah','t / h','t'],['ث','sa','s (th)','s'],['ج','jim','j','j'],['ح','ha','h','h'],['خ','kha','kh','kh'],['چ','ca','c','c'],['د','dal','d','d'],['ذ','zal','z (dh)','z'],['ر','ra','r','r'],['ز','zai','z','z'],['س','sin','s','s'],['ش','syin','sy','sy'],['ص','sad','s','s'],['ض','dad','d (dh)','d'],['ط','ta','t','t'],['ظ','za','z','z'],['ع','ain',"'a",'a'],['غ','ghain','gh','gh'],['ڠ','nga','ng','ng'],['ف','fa','f','f'],['ڤ','pa','p','p'],['ق','qaf','q','k'],['ك','kaf','k','k'],['ڬ','ga','g','g'],['ل','lam','l','l'],['م','mim','m','m'],['ن','nun','n','n'],['و','wau','w / u / o','w'],['ۏ','va','v','v'],['ه','ha','h','h'],['ء','hamzah',"'",'a'],['ي','ya','y / i / e','y'],['ى','ye','e','y'],['ڽ','nya','ny','ny']];

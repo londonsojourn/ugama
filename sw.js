@@ -1,5 +1,5 @@
 // Offline support for Ugama. Bump the version when you change any file.
-const C = 'alisa-ugama-v6';
+const C = 'alisa-ugama-v7';
 const SHELL = ['./', 'index.html', 'config.js', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 

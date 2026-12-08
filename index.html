@@ -1033,19 +1033,23 @@ document.addEventListener('click',e=>{if(!main.contains(e.target)&&e.target.clos
 window.__jawi={jawiToRumi,JMISS,PHR,WD};
 /* ---------- voices: reliable Malay/Indonesian voice + Arabic for Allah ---------- */
 const VK='alisaUgama.voice';
-function pickVoice(){try{const v=speechSynthesis.getVoices(),want=lsGet(VK);
-  VO=(want&&v.find(x=>x.voiceURI===want))||v.find(x=>/^ms/i.test(x.lang))||v.find(x=>/^id/i.test(x.lang))||null;if(!VA)pickAr();}catch(e){}}
+function pickVoice(){try{const v=speechSynthesis.getVoices(),want=(()=>{try{return localStorage.getItem('alisaUgama.voice')}catch(e){return null}})();
+  const loc=x=>x.localService!==false;
+  VO=(want&&v.find(x=>x.voiceURI===want))||v.find(x=>/^ms/i.test(x.lang)&&loc(x))||v.find(x=>/^id/i.test(x.lang)&&loc(x))||v.find(x=>/^(ms|id)/i.test(x.lang))||null;if(!VA)pickAr();}catch(e){}}
 function msU(t){if(!VO)pickVoice();const u=new SpeechSynthesisUtterance(t);if(VO){u.voice=VO;u.lang=VO.lang;}else u.lang='id-ID';u.rate=.85;return u;}
 function arU(t){if(!VA)pickAr();const u=new SpeechSynthesisUtterance(t);u.lang=VA?VA.lang:'ar-SA';if(VA)u.voice=VA;u.rate=.7;return u;}
 const ARPH=[[/\bAllah\s*(SWT|Subhanahu\s*wa\s*Ta'?ala)\b/gi,' الله سبحانه وتعالى '],[/\bAllah\s+Ta'?a?la\b/gi,' الله تعالى '],[/\bSWT\b/g,' سبحانه وتعالى '],[/\b(SAW|s\.a\.w\.?)(?=\W|$)/gi,' صلى الله عليه وسلم '],[/ﷺ/g,' صلى الله عليه وسلم '],[/\bAllah\b/gi,' الله '],[/\bInsya-?Allah\b/gi,' إن شاء الله ']];
 function speakMix(t){if(!canSay||!t)return;t=String(t).replace(/____/g,', titik-titik, ');for(const [re,ar] of ARPH)t=t.replace(re,ar);
   try{speechSynthesis.cancel();const parts=t.split(/([؀-ۿﷰ-﷿ﹰ-﻿][؀-ۿﷰ-﷿ﹰ-﻿ً-ْ\s،]*)/).filter(x=>x&&x.trim());
-    for(const p of parts)speechSynthesis.speak(ARX.test(p)?arU(p):msU(p));}catch(e){}}
+    const us=parts.map(p=>ARX.test(p)?arU(p):msU(p));setTimeout(()=>{for(const u of us)speechSynthesis.speak(u);},IOS?120:0);}catch(e){}}
 function speak(t,lang){if(!canSay)return;if(lang&&lang.startsWith('ar'))return speakAr(t);speakMix(t);}
-function speakAr(t){if(!canSay||!t)return;try{speechSynthesis.cancel();speechSynthesis.speak(arU(String(t)));}catch(e){}}
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function speakAr(t){if(!canSay||!t)return;try{speechSynthesis.cancel();const u=arU(String(t));setTimeout(()=>speechSynthesis.speak(u),IOS?120:0);}catch(e){}}
 function voiceCard(){if(!canSay)return '';let v=[];try{v=speechSynthesis.getVoices();}catch(e){}
   const ms=v.filter(x=>/^(ms|id)/i.test(x.lang)),cur=VO?VO.voiceURI:'';
+  if(!VO)pickVoice();const ok=VO&&/^(ms|id)/i.test(VO.lang);
   return `<div class="card" style="margin-top:14px"><h2 style="margin-top:0">🔊 Voice</h2>
+  <p style="margin-top:0;padding:8px 10px;border-radius:10px;background:${ok?'color-mix(in srgb,var(--ok) 15%,var(--paper))':'#fdecea'}">${ok?`✔ Malay words are read by <b>${esc(VO.name)}</b> (${esc(VO.lang)}).`:`⚠️ <b>This device has no Malay or Indonesian voice</b>, so words like “baca” sound English. ${IOS?'Install one: Settings → Accessibility → Spoken Content → Voices → Indonesian → Damayanti, then close and reopen the app.':'Install a Malay or Indonesian voice in the system speech settings, or use Chrome.'}`} <span class="note">(${v.length} voices found)</span></p>
   ${ms.length?`<p style="margin-top:0">Malay voice: <select id="vsel" style="font:inherit;padding:6px 8px;border-radius:10px">${ms.map(x=>`<option value="${esc(x.voiceURI)}"${x.voiceURI===cur?' selected':''}>${esc(x.name)} (${esc(x.lang)})</option>`).join('')}</select></p>`
    :`<p style="margin-top:0">No Malay or Indonesian voice found on this device yet.</p>`}
   <div class="acts" style="justify-content:flex-start"><button class="btn alt" data-act="say" data-t="Baca, Allah, sembahyang, puasa">▶ Test: baca, Allah, sembahyang, puasa</button></div>

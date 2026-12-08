@@ -918,6 +918,50 @@ function kuQuiz(){const L=[...KU,...HK];return mcFrom(L,x=>x[0],x=>x[2]);}
 function kpQuiz(){return shuffle(KP.map((_,i)=>i)).slice(0,10).map(i=>{const x=KP[i];const o=shuffle([i,...shuffle(KP.map((_,k)=>k).filter(k=>k!==i)).slice(0,3)]);
   return {kind:'ug',q:x[3].replace(x[0],' ____ '),qr:x[4].replace(new RegExp(x[1],'i'),'____'),qe:x[5],opts:o.map(k=>KP[k][0]),a:o.indexOf(i),say:x[4].replace(new RegExp(x[1],'i'),'____')};});}
 function bpQuiz(){const L=BP.flatMap(g=>g.f);return mcFrom(L,x=>x[0],x=>x[2]);}
+/* ---------- daily plan: Today follows the revision calendar ---------- */
+const PH=[{a:'2026-12-08',b:'2026-12-21',t:'Malay basics + notes',j:'اساس'},{a:'2026-12-22',b:'2027-01-11',t:'Oral prep + new topics',j:'لسان'},{a:'2027-01-12',b:'2027-01-20',t:'Oral tests + past papers',j:'ڤڤريقساٴن لسان'},{a:'2027-01-21',b:'2027-01-29',t:'Written papers',j:'ڤڤريقساٴن برتوليس'}];
+const dkey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const kdate=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d);};
+const dBetween=(a,b)=>Math.round((Date.UTC(...b.split('-').map((x,i)=>i===1?x-1:+x))-Date.UTC(...a.split('-').map((x,i)=>i===1?x-1:+x)))/864e5);
+const ORDERS=()=>MIDX.dates.map(x=>x[0]);
+const PSETS=['PST 2025','PST 2024 pagi','PST 2024 petang'];
+function tasksFor(k){k=k||today();const O=ORDERS(),wd=kdate(k).getDay(),wk=wd===0||wd===6;
+  const sj=id=>subj(id).name;
+  if(k<PH[1].a){const n=Math.max(0,dBetween(PH[0].a,k)),id=O[n%7],lv=4+n%3;
+    return [{k:'p1',e:'🗣️',ms:'Melayu asas · '+AS_LV[lv].t,en:AS_LV[lv].en+': learn page, then the quiz',min:10,go:{m:'asas',lv}},
+      {k:'p2',e:'📘',ms:'Nota · '+sj(id),en:`Read the mid-year notes together (and her first-test “made easy” sheet for ${sj(id)})`,min:15,go:{m:'mid',sub:'notes',nk:id}},
+      {k:'p3',e:'✍️',ms:'Tulis · '+sj(id),en:'Copy 1 model answer in Jawi into her exercise book',min:5,go:{m:'write',s:id}}];}
+  if(k<PH[2].a){const n=dBetween(PH[1].a,k),id=O[n%7];
+    const oral=n%2===0?{k:'p1',e:'🎧',ms:'Hafalan · Al-‘Alaq & At-Tin',en:'Listen, then recite to a grown-up without looking',min:10,go:{m:'mid',sub:'listen',tab:'quran'}}
+      :{k:'p1',e:'🃏',ms:'Tajwid & amali',en:'Tajwid cards, then show one amali for real (wudhu, tayammum or prayer)',min:10,go:{m:'mid',sub:'tq'}};
+    if(wk){let c=0;for(let i=0;i<n;i++){const w=kdate(PH[1].a);w.setDate(w.getDate()+i);if(w.getDay()===0||w.getDay()===6)c++;}const pid=O[c%7],set=PSETS[Math.floor(c/7)%3];
+      return [oral,{k:'p2',e:'📝',ms:`Kertas lepas · ${set} ${sj(pid)}`,en:'Past paper on paper, 1 hour (in Documents/Alisa Ugama/Past papers (PST)/English keys)',min:60},
+        {k:'p3',e:'✅',ms:'Semak · Mark it together',en:'Use the key at the back; copy 2 answers she got wrong, in Jawi',min:15}];}
+    return [oral,{k:'p2',e:'🆕',ms:'Topik baru · '+sj(id),en:'New-topics quiz',min:10,go:{m:'practice',s:id,part:'M'}},
+      {k:'p3',e:'✍️',ms:'Tulis · '+sj(id),en:'Write 2 answers on paper, then check',min:10,go:{m:'write',s:id}}];}
+  if(k<PH[3].a){const n=dBetween(PH[2].a,k),id=O[n%7],set=n<7?'PST 2024 pagi':'PST 2024 petang';
+    return [{k:'p1',e:'🎤',ms:'Lisan · Oral practice',en:'Recite both surahs and go through the checklist with a grown-up',min:10,go:{m:'mid',sub:'oral'}},
+      {k:'p2',e:'📝',ms:`Kertas lepas · ${set} ${sj(id)}`,en:'Past paper on paper (key at the back of the file), then mark it together',min:60},
+      {k:'p3',e:'📖',ms:'Baca soalan',en:'Read the question · 10 questions',min:5,go:{m:'read'}}];}
+  const nx=MIDX.dates.find(x=>x[1]>=k);
+  if(nx){const id=nx[0];
+    if(nx[1]===k)return [{k:'p1',e:'📘',ms:'Nota · '+sj(id),en:`Exam today at 3:30 pm! Quick look through the ${sj(id)} notes`,min:10,go:{m:'mid',sub:'notes',nk:id}},
+      {k:'p2',e:'📖',ms:'Baca soalan',en:'Warm up: read 10 questions in Jawi',min:5,go:{m:'read'}}];
+    return [{k:'p1',e:'📘',ms:'Nota · '+sj(id),en:`Next paper: ${sj(id)} on ${fmtD(nx[1])}. Go through the notes`,min:15,go:{m:'mid',sub:'notes',nk:id}},
+      {k:'p2',e:'📝',ms:'Ujian PST · '+sj(id),en:'PST-style mock in the app (On my own)',min:30,go:{m:'mid',sub:'pst',s:id}},
+      {k:'p3',e:'📖',ms:'Baca soalan',en:'Read the question · 10 questions',min:5,go:{m:'read'}}];}
+  return TASKS.map(t=>({...t,go:{m:t.m,s:(t.m==='practice'||t.m==='write')?todaySubj().id:''}}));}
+function planGo(g){if(!g)return;S.mode=g.m;if(g.s)S.subj=g.s;
+  if(g.m==='practice')S.prPart=g.part||'all';
+  if(g.m==='asas'){if(!S.as)S.as={lv:null,view:'learn',q:null};S.as.lv=g.lv;S.as.view='learn';S.as.q=null;}
+  if(g.m==='mid'){const m=MS();m.sub=g.sub;if(g.nk)m.nk=g.nk;if(g.sub==='pst')m.pst=null;if(g.tab)LS.tab=g.tab;}}
+function todayV(){const k=today(),T=tasksFor(k),dn=S.daysDone[k]||{},all=T.every(t=>dn[t.k]),mins=T.reduce((a,t)=>a+(t.min||0),0);
+  const pi=PH.findIndex(p=>k>=p.a&&k<=p.b),o0=dayN(MIDX.oralDates[0]),w0=dayN(MIDX.dates[0][1]);
+  main.innerHTML=`<div class="hero">${owl(all?'wow':'happy')}<div class="bubble">${all?'Syabas Alisa! Semua siap hari ini!':'Assalamualaikum Alisa!'}<div class="en" style="font-size:16px;margin-top:6px">${all?`All done for today. ${streakN()} day streak 🔥`:`Today: about ${mins} minutes. Do them in order and tick each one.`}</div></div></div>
+  <div class="tasks">${T.map((t,i)=>`<div class="task ${dn[t.k]?'done':''}"><div class="ic" aria-hidden="true">${t.e}</div>${t.go?`<button class="go" data-act="plan" data-i="${i}">`:'<div class="go" style="cursor:default">'}<b>${esc(t.ms)}</b><small>${esc(t.en)} · ~${t.min} min${t.go?' ›':''}</small>${t.go?'</button>':'</div>'}<button class="tick" data-act="tick" data-k="${t.k}" aria-pressed="${!!dn[t.k]}">${dn[t.k]?'✔ Siap':'Siap?'}</button></div>`).join('')}</div>
+  <div class="card" style="margin-top:14px"><h3 style="margin:0 0 8px">🗓️ The plan ${o0>0?`<span class="note" style="font-weight:600">· orals in ${o0} days, first written paper in ${w0} days</span>`:w0>=0?`<span class="note" style="font-weight:600">· first written paper in ${w0} days</span>`:''}</h3>
+  ${PH.map((p,i)=>`<div style="display:flex;gap:10px;align-items:center;padding:6px 8px;border-radius:10px;${i===pi?'background:color-mix(in srgb,var(--sun) 30%,var(--paper));font-weight:800':''}${i<pi?';opacity:.55':''}"><span>${i<pi?'✔':i===pi?'👉':'•'}</span><span style="min-width:120px">${fmtD(p.a)} – ${fmtD(p.b)}</span><span>${p.t}</span></div>`).join('')}
+  <p class="note" style="margin-bottom:0">Everything else in the app is still there for extra practice. Grown-ups: Rumi and English can be switched off at the top once she is ready.</p></div>`;}
 
 /* ---------- basics (Asas) ---------- */
 const JL=[['ا','alif','a','a'],['ب','ba','b','b'],['ت','ta','t','t'],['ة','ta marbutah','t / h','t'],['ث','sa','s (th)','s'],['ج','jim','j','j'],['ح','ha','h','h'],['خ','kha','kh','kh'],['چ','ca','c','c'],['د','dal','d','d'],['ذ','zal','z (dh)','z'],['ر','ra','r','r'],['ز','zai','z','z'],['س','sin','s','s'],['ش','syin','sy','sy'],['ص','sad','s','s'],['ض','dad','d (dh)','d'],['ط','ta','t','t'],['ظ','za','z','z'],['ع','ain',"'a",'a'],['غ','ghain','gh','gh'],['ڠ','nga','ng','ng'],['ف','fa','f','f'],['ڤ','pa','p','p'],['ق','qaf','q','k'],['ك','kaf','k','k'],['ڬ','ga','g','g'],['ل','lam','l','l'],['م','mim','m','m'],['ن','nun','n','n'],['و','wau','w / u / o','w'],['ۏ','va','v','v'],['ه','ha','h','h'],['ء','hamzah',"'",'a'],['ي','ya','y / i / e','y'],['ى','ye','e','y'],['ڽ','nya','ny','ny']];
@@ -1064,14 +1108,14 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&lsGet(FK)
 document.addEventListener('submit',e=>{if(e.target.id!=='joinf')return;e.preventDefault();const c=(document.getElementById('joinc').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
   if(c.length!==20){SY.msg='A family code has 20 letters and numbers. Check it and try again.';render();return;}lsSet(FK,c);syncStart();});
 function streakN(){let n=0;const d=new Date();const ds=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
-  const full=k=>{const v=S.daysDone[k];return v&&TASKS.every(t=>v[t.k]);};
+  const full=k=>{const v=S.daysDone[k];return v&&tasksFor(k).every(t=>v[t.k]);};
   if(!full(ds(d)))d.setDate(d.getDate()-1);while(full(ds(d))){n++;d.setDate(d.getDate()-1);}return n;}
 function progress(){
   const days=[];const d=new Date();d.setDate(d.getDate()-27);
-  for(let i=0;i<28;i++){const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');const v=S.daysDone[k]||{};const n=TASKS.filter(t=>v[t.k]).length;days.push([k,n,d.getDate()]);d.setDate(d.getDate()+1);}
+  for(let i=0;i<28;i++){const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');const v=S.daysDone[k]||{};const TT=tasksFor(k);const n=Math.round(TT.filter(t=>v[t.k]).length/TT.length*4);days.push([k,n,d.getDate()]);d.setDate(d.getDate()+1);}
   const best=(id,m)=>{const xs=S.ex.hist.filter(x=>x.s===id&&x.m===m);return xs.length?Math.max(...xs.map(x=>x.score)):null;};
   main.innerHTML=`<div class="score"><div class="sbox"><div class="note" style="margin:0">Bintang · Stars</div><div class="big">${star} ${stars()}</div></div><div class="sbox"><div class="note" style="margin:0">Hari berturut · Day streak</div><div class="big">🔥 ${streakN()}</div></div></div>
-  <div class="card" style="margin-top:14px"><h2 style="margin-top:0">Last 4 weeks</h2><div class="cal">${days.map(([k,n,dd])=>`<div class="cd c${n}" title="${k}: ${n}/4 tasks">${dd}</div>`).join('')}</div><p class="note">Darker = more of the day's 4 tasks done.</p></div>
+  <div class="card" style="margin-top:14px"><h2 style="margin-top:0">Last 4 weeks</h2><div class="cal">${days.map(([k,n,dd])=>`<div class="cd c${n}" title="${k}">${dd}</div>`).join('')}</div><p class="note">Darker = more of the day's tasks done.</p></div>
   <div class="card" style="margin-top:14px"><h2 style="margin-top:0">By subject</h2><div style="overflow-x:auto"><table class="ptab"><thead><tr><th>Subject</th><th>Practice best</th><th>Written answers</th><th>🔊 Read to me</th><th>👀 On my own</th><th>📝 PST mock</th></tr></thead><tbody>
   ${SUBJ.map(s=>{const pb=S.prBest[s.id+':all'];const wk=(S.wr[s.id]?.known||[]).length;return `<tr><td><b>${s.name}</b> <span class="jw" style="display:inline;font-size:20px">${s.jname}</span></td><td>${pb?`${pb[0]}/${pb[1]}`:'–'}</td><td>${wk}/${P[s.id].wr.length}</td><td>${best(s.id,'read')??'–'}</td><td>${best(s.id,'self')??'–'}</td><td>${best(s.id,'pst')??'–'}</td></tr>`;}).join('')}</tbody></table></div>
   <p class="note">Mock exams are out of 100. A big gap between "Read to me" and "On my own" means reading the Jawi is the thing to practise.</p></div>
@@ -1097,9 +1141,10 @@ main.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const act=b.dataset.act;
   if(act==='say'){(b.dataset.lang||'ms').startsWith('ar')?speakAr(b.dataset.t):speakMix(b.dataset.t);return;}
   if(act==='subj'){S.subj=b.dataset.s;render();return;}
+  if(act==='plan'){planGo(tasksFor()[+b.dataset.i]?.go);render();window.scrollTo(0,0);return;}
   if(act==='go'){S.mode=b.dataset.m;if(b.dataset.s)S.subj=b.dataset.s;render();window.scrollTo(0,0);return;}
   if(S.mode==='today'&&act==='tick'){const k=b.dataset.k,t=today();const dn=S.daysDone[t]||(S.daysDone[t]={});if(!dn[k]){dn[k]=true;addStars(2);
-    if(TASKS.every(x=>dn[x.k])){addStars(5);setTimeout(confetti,50);}}
+    if(tasksFor(t).every(x=>dn[x.k])){addStars(5);setTimeout(confetti,50);}}
     render();return;}
   if(S.mode==='mid'){const k=midAct(act,b);if(k===2)return;if(k){render();if(k===1)window.scrollTo(0,0);}return;}
   if(S.mode==='asas'){const a=S.as;

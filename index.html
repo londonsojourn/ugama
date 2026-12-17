@@ -1554,7 +1554,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="es"]
 
 /* ---------- daily plan: a short spelling warm-up first (from 13 Dec, until the written papers start) ---------- */
 const ES_START='2026-12-13';
-function tasksFor(k){k=k||today();const T=tasksFor0(k);if(k<ES_START||k>=PH[3].a)return T;
+/* top answers: work through subjects in a fixed priority (Toharah first: first paper, most answers), moving on once a subject's answers are all mastered */
+const TOP_PRI=['toharah','sejarah','tajwid','solah','tauhid','siam','akhlak'];
+function topNext(){const T=MIDX.top||{};for(const s of TOP_PRI){const a=T[s]||[];if(a.some(x=>(S.top||{})[s+':'+x.k]!==4))return s;}return null;}
+function topFix(T){const s=topNext();if(!s)return T;return T.map(t=>t.go&&t.go.m==='top'?{...t,ms:'Jawapan utama · '+subj(s).name,go:{...t.go,s}}:t);}
+function tasksFor(k){k=k||today();const T=topFix(tasksFor0(k));if(k<ES_START||k>=PH[3].a)return T;
   const n=dBetween(ES_START,k),r=MIDX.eja[ES_RO[((n%7)+7)%7]];
   const SP=[{e:'📏',ms:'Eja Jawi · Peraturan hari ini',en:`Today's spelling rule (${r.en}), then spell 5 words with the letter tiles`,ev:'rules'},
     {e:'✏️',ms:'Eja Jawi · Spell 5 words',en:'Listen, then tap the Jawi letters in order. 5 words',ev:'kb'},

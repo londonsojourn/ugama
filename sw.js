@@ -1,5 +1,5 @@
 // Offline support for Ugama. Bump the version when you change any file.
-const C = 'alisa-ugama-v22';
+const C = 'alisa-ugama-v23';
 const A = 'alisa-ugama-audio';
 const SHELL = ['./', 'index.html', 'config.js', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
@@ -9,7 +9,7 @@ self.addEventListener('install', e => {
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(ks => Promise.all(ks.filter(k => k !== C && k !== A).map(k => caches.delete(k))))
+    .then(ks => Promise.all(ks.filter(k => k.startsWith('alisa-ugama-v') && k !== C).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {

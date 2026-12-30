@@ -1,5 +1,5 @@
 // Offline support for the general Ugama Darjah IV app (lives in the darjah4/ folder of the ugama site). Bump the version when you change any file.
-const C = 'ugama-d4-v1';
+const C = 'ugama-d4-v2';
 const A = 'alisa-ugama-audio';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
